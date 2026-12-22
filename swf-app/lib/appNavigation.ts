@@ -78,6 +78,12 @@ export const APP_NAV_SECTIONS: AppNavSection[] = [
                 to: '/parts-board',
                 icon: 'pi pi-fw pi-th-large',
                 description: 'Machines, rollers, components — dashboard with alerts and edit.'
+            },
+            {
+                label: 'History export',
+                to: '/parts-board/history-export',
+                icon: 'pi pi-fw pi-download',
+                description: 'Search replacement and limit-adjustment history and export it to CSV.'
             }
         ]
     },
