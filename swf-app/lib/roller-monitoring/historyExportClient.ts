@@ -1,7 +1,7 @@
 import type { ProcessCd, StrandLineCd } from './processCatalog';
 import { getRollerDbTarget, type RollerDbTarget } from './rollerMonitoringDbTarget';
 
-export type HistoryRecordType = 'ALL' | 'REPLACEMENT' | 'LIMIT';
+export type HistoryRecordType = 'REPLACEMENT' | 'LIMIT';
 
 export type HistoryCriteria = {
     /** YYYY-MM-DD, inclusive */

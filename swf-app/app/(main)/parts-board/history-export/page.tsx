@@ -30,6 +30,8 @@ import {
 import {
     PROCESS_OPTIONS,
     STRAND_LINE_OPTIONS,
+    processLabel,
+    strandLineLabel,
     type ProcessCd,
     type StrandLineCd
 } from '@/lib/roller-monitoring/processCatalog';
@@ -47,10 +49,19 @@ const LINE_FILTER_OPTIONS = [
     ...STRAND_LINE_OPTIONS.map((l) => ({ label: l.label, value: l.code }))
 ];
 const RECORD_TYPE_OPTIONS: { label: string; value: HistoryRecordType }[] = [
-    { label: 'Replacement + limit adjustment', value: 'ALL' },
-    { label: 'Replacement', value: 'REPLACEMENT' },
-    { label: 'Limit adjustment', value: 'LIMIT' }
+    { label: 'Replacement history', value: 'REPLACEMENT' },
+    { label: 'Limit-adjust history', value: 'LIMIT' }
 ];
+
+function historyTypeLabel(type: string): string {
+    if (type === 'REPLACEMENT') return 'Replacement history';
+    if (type === 'LIMIT') return 'Limit-adjust history';
+    return type || '—';
+}
+
+function isHistoryRecordType(type: string): type is HistoryRecordType {
+    return type === 'REPLACEMENT' || type === 'LIMIT';
+}
 
 function ymdDaysAgo(days: number): string {
     const d = new Date();
@@ -59,8 +70,9 @@ function ymdDaysAgo(days: number): string {
 }
 
 const limitText = (hours: number | null) => (hours == null ? '—' : `${hours}h`);
-const processText = (r: { processCd: string | null; lineCd: string | null }) =>
-    historyProcessLabel(r.processCd, r.lineCd) || '—';
+const processText = (processCd: string | null) =>
+    processCd ? processLabel(processCd as ProcessCd) : '—';
+const lineText = (lineCd: string | null) => (lineCd ? strandLineLabel(lineCd as StrandLineCd) : '—');
 
 const TABLE_PROPS = {
     size: 'small' as const,
@@ -78,7 +90,7 @@ export default function HistoryExportPage() {
     const [dateTo, setDateTo] = useState(() => ymdDaysAgo(0));
     const [processCd, setProcessCd] = useState<ProcessCd | typeof ALL>(ALL);
     const [lineCd, setLineCd] = useState<StrandLineCd | typeof ALL>(ALL);
-    const [recordType, setRecordType] = useState<HistoryRecordType>('ALL');
+    const [recordType, setRecordType] = useState<HistoryRecordType>('REPLACEMENT');
 
     const [result, setResult] = useState<HistorySearchResult | null>(null);
     const [searching, setSearching] = useState(false);
@@ -134,17 +146,28 @@ export default function HistoryExportPage() {
     };
 
     const runAgain = ({ criteria }: SavedHistorySearch) => {
+        if (!isHistoryRecordType(criteria.recordType)) {
+            toast.current?.show({
+                severity: 'warn',
+                summary: 'Search again',
+                detail: 'This saved search used a history type that is no longer available.',
+                life: 5000
+            });
+            return;
+        }
         setDateFrom(criteria.dateFrom);
         setDateTo(criteria.dateTo);
         setProcessCd(criteria.processCd ?? ALL);
         setLineCd(criteria.lineCd ?? ALL);
         setRecordType(criteria.recordType);
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        void runSearch(criteria);
+        void runSearch({ ...criteria, recordType: criteria.recordType });
     };
 
-    const downloadSaved = async (search: SavedHistorySearch, type: 'REPLACEMENT' | 'LIMIT') => {
-        setDownloading(`${search.searchId}-${type}`);
+    const downloadSaved = async (search: SavedHistorySearch) => {
+        const type = search.criteria.recordType;
+        if (!isHistoryRecordType(type)) return;
+        setDownloading(String(search.searchId));
         try {
             const data = await fetchHistory({ ...search.criteria, recordType: type });
             if (type === 'REPLACEMENT') downloadReplacementsCsv(data.replacements ?? [], data.criteria);
@@ -164,7 +187,9 @@ export default function HistoryExportPage() {
         }
     };
 
-    const savedCsvButton = (search: SavedHistorySearch, type: 'REPLACEMENT' | 'LIMIT') => {
+    const savedCsvButton = (search: SavedHistorySearch) => {
+        const type = search.criteria.recordType;
+        if (!isHistoryRecordType(type)) return '—';
         const count = type === 'REPLACEMENT' ? search.replacementCount : search.limitCount;
         if (count == null) return '—';
         return (
@@ -174,9 +199,9 @@ export default function HistoryExportPage() {
                 size="small"
                 text
                 disabled={count === 0 || downloading !== null}
-                loading={downloading === `${search.searchId}-${type}`}
-                aria-label={`Download ${type === 'REPLACEMENT' ? 'replacement' : 'limit adjustment'} CSV, ${count} rows`}
-                onClick={() => void downloadSaved(search, type)}
+                loading={downloading === String(search.searchId)}
+                aria-label={`Download ${type === 'REPLACEMENT' ? 'replacement' : 'limit-adjust'} CSV, ${count} rows`}
+                onClick={() => void downloadSaved(search)}
             />
         );
     };
@@ -194,7 +219,7 @@ export default function HistoryExportPage() {
                     <h1 className="hx-title">
                         History export {isLocal ? <Tag value="LOCAL" severity="warning" /> : null}
                     </h1>
-                    <p className="hx-sub">Search replacements and limit adjustments, then download them as CSV.</p>
+                    <p className="hx-sub">Search replacement history or limit-adjust history, then download that result as CSV.</p>
                 </div>
                 <Link href="/parts-board" className="p-button p-button-outlined p-button-secondary">
                     <span className="p-button-icon p-button-icon-left pi pi-arrow-left" />
@@ -277,7 +302,7 @@ export default function HistoryExportPage() {
             {result && replacements ? (
                 <section className="hx-card">
                     <div className="hx-section-head">
-                        <h2>Replacement ({replacements.length})</h2>
+                        <h2>Replacement history ({replacements.length})</h2>
                         <Button
                             label="Export CSV"
                             icon="pi pi-download"
@@ -288,7 +313,8 @@ export default function HistoryExportPage() {
                     </div>
                     <DataTable value={replacements} emptyMessage="No replacements in this range." {...TABLE_PROPS}>
                         <Column header="Removed" field="removedDt" sortable body={(r: ReplacementRow) => formatReplaceDt(r.removedDt)} />
-                        <Column header="Process" field="processCd" sortable body={processText} />
+                        <Column header="Process" field="processCd" sortable body={(r: ReplacementRow) => processText(r.processCd)} />
+                        <Column header="Line" field="lineCd" sortable body={(r: ReplacementRow) => lineText(r.lineCd)} />
                         <Column header="Machine" field="machineNm" sortable body={(r: ReplacementRow) => r.machineNm || '—'} />
                         <Column header="Type" field="partType" sortable />
                         <Column header="Part / roller ID" field="itemId" sortable />
@@ -315,7 +341,7 @@ export default function HistoryExportPage() {
             {result && limitChanges ? (
                 <section className="hx-card">
                     <div className="hx-section-head">
-                        <h2>Limit adjustment ({limitChanges.length})</h2>
+                        <h2>Limit-adjust history ({limitChanges.length})</h2>
                         <Button
                             label="Export CSV"
                             icon="pi pi-download"
@@ -326,7 +352,8 @@ export default function HistoryExportPage() {
                     </div>
                     <DataTable value={limitChanges} emptyMessage="No limit adjustments in this range." {...TABLE_PROPS}>
                         <Column header="Changed" field="changedDt" sortable body={(r: LimitChangeRow) => formatReplaceDt(r.changedDt)} />
-                        <Column header="Process" field="processCd" sortable body={processText} />
+                        <Column header="Process" field="processCd" sortable body={(r: LimitChangeRow) => processText(r.processCd)} />
+                        <Column header="Line" field="lineCd" sortable body={(r: LimitChangeRow) => lineText(r.lineCd)} />
                         <Column header="Machine" field="machineNm" sortable body={(r: LimitChangeRow) => r.machineNm || '—'} />
                         <Column header="Type" field="partType" sortable />
                         <Column header="Part / roller ID" field="itemId" sortable />
@@ -360,8 +387,8 @@ export default function HistoryExportPage() {
                         <Column header="Searched" body={(s: SavedHistorySearch) => formatReplaceDt(s.searchedDt)} />
                         <Column header="Date range" body={(s: SavedHistorySearch) => `${s.criteria.dateFrom} → ${s.criteria.dateTo}`} />
                         <Column header="Process" body={(s: SavedHistorySearch) => historyProcessLabel(s.criteria.processCd, s.criteria.lineCd) || 'All'} />
-                        <Column header="Replacement CSV" body={(s: SavedHistorySearch) => savedCsvButton(s, 'REPLACEMENT')} />
-                        <Column header="Limit CSV" body={(s: SavedHistorySearch) => savedCsvButton(s, 'LIMIT')} />
+                        <Column header="History" body={(s: SavedHistorySearch) => historyTypeLabel(s.criteria.recordType)} />
+                        <Column header="CSV" body={(s: SavedHistorySearch) => savedCsvButton(s)} />
                         <Column
                             body={(s: SavedHistorySearch) => (
                                 <Button
