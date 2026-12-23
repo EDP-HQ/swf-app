@@ -1,0 +1,7 @@
+{
+  // Next.js 13 requires esModuleInterop and re-adds it to tsconfig.json if it is missing.
+  // Newer schemas mark it deprecated, so it is inherited from here. Remove after upgrading Next.js.
+  "compilerOptions": {
+    "esModuleInterop": true
+  }
+}
