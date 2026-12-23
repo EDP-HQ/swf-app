@@ -218,6 +218,7 @@ export default function HistoryExportPage() {
                     onSearch();
                 }}
             >
+                <h1 className="hx-title">History Export</h1>
                 <div className="hx-field">
                     <label htmlFor="hx-from">Date from</label>
                     <InputText
