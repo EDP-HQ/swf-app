@@ -211,22 +211,7 @@ export default function HistoryExportPage() {
     return (
         <div className="hx-page">
             <Toast ref={toast} position="top-right" />
-            <header className="hx-head">
-                <div>
-                    <p className="hx-eyebrow">
-                        <Link href="/parts-board">Parts board</Link> / History export
-                    </p>
-                    <h1 className="hx-title">
-                        History export {isLocal ? <Tag value="LOCAL" severity="warning" /> : null}
-                    </h1>
-                    <p className="hx-sub">Search replacement history or limit-adjust history, then download that result as CSV.</p>
-                </div>
-                <Link href="/parts-board" className="p-button p-button-outlined p-button-secondary">
-                    <span className="p-button-icon p-button-icon-left pi pi-arrow-left" />
-                    <span className="p-button-label">Back</span>
-                </Link>
-            </header>
-
+           
             <form
                 className="hx-card hx-filters"
                 onSubmit={(e) => {
@@ -291,6 +276,10 @@ export default function HistoryExportPage() {
                     loading={searching}
                     disabled={!dateFrom || !dateTo || rangeInvalid}
                 />
+                <Link href="/parts-board" className="p-button p-button-outlined p-button-secondary">
+                    <span className="p-button-icon p-button-icon-left pi pi-arrow-left" />
+                    <span className="p-button-label">Back</span>
+                </Link>
                 {rangeInvalid ? <small className="p-error hx-range-error">Date from is after date to.</small> : null}
             </form>
 

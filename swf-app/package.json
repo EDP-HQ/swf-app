@@ -10,7 +10,8 @@
     "dev": "next dev -p 8082",
     "build": "next build",
     "start": "next start -p 8082",
-    "lint": "next lint"
+    "lint": "next lint",
+    "postinstall": "node scripts/patch-next-http-proxy.js"
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^6.5.2",
@@ -42,5 +43,8 @@
   "devDependencies": {
     "eslint": "8.43.0",
     "eslint-config-next": "13.4.6"
+  },
+  "overrides": {
+    "watchpack": "2.8.1"
   }
 }
