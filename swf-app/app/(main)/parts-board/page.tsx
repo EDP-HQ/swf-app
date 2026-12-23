@@ -309,7 +309,7 @@ function ComponentHistoryTable({
                             <td>
                                 <Tag
                                     value={row.isActive ? 'Active' : 'Removed'}
-                                    severity={row.isActive ? 'success' : 'secondary'}
+                                    severity={row.isActive ? 'success' : 'info'}
                                     rounded
                                 />
                             </td>
@@ -368,7 +368,7 @@ function RollerHistoryTable({
                             <td>
                                 <Tag
                                     value={row.isActive ? 'Active' : 'Removed'}
-                                    severity={row.isActive ? 'success' : 'secondary'}
+                                    severity={row.isActive ? 'success' : 'info'}
                                     rounded
                                 />
                             </td>
@@ -2962,6 +2962,14 @@ export default function PartsBoardPage() {
                         }}
                         tooltip="Refresh"
                     />
+                     
+                    <Link
+                        href="/parts-board/history-export"
+                        className="p-button p-button-rounded p-button-outlined p-button-icon-only"
+                        title="Export history"
+                    >
+                        <span className="p-button-icon pi pi-file-export" />
+                    </Link>
                 </div>
             </header>
 
