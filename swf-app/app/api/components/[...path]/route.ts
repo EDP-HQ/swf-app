@@ -9,7 +9,9 @@ const ALLOWED_GET = new Set([
     'runtime-worker',
     'machines',
     'gearbox',
-    'gearbox/history'
+    'gearbox/history',
+    'history-export',
+    'history-export/searches'
 ]);
 const ALLOWED_POST = new Set([
     'replace',
@@ -24,7 +26,8 @@ const ALLOWED_POST = new Set([
     'gearbox/swap',
     'gearbox/status',
     'gearbox/update',
-    'gearbox/insert'
+    'gearbox/insert',
+    'history-export/searches'
 ]);
 
 function resolveComponentsPath(segments: string[] | undefined): { swfPath: string; error?: string } {
